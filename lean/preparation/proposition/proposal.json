@@ -1,0 +1,76 @@
+{
+  "clauses": [
+    {
+      "excerpt": "Fix $d\\ge2$, $n=d^2-1$, and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$. For a density matrix $\\rho$ (PSD, trace 1) put $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, and $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ (entrywise imaginary part; $\\|\\cdot\\|_1$ = sum of singular values). Claim: if $\\lambda_1,\\dots,\\lambda_d$ are the eigenvalues of $\\rho$, then $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$. In particular $C_H\\ge(d-1)(1+P)$.",
+      "id": "curated-target",
+      "lean_fragment": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}` (an orthonormal family of `d^2-1`\nelements in the `(d^2-1)`-dimensional real space is automatically a basis). -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)` (coordinates of `ρ = I/d + ∑ θ_j B_j`). -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm `‖A‖_1` (sum of singular values) of a real square matrix:\n`∑_i √(eigenvalue_i (Aᵀ A))`. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): identity-weight Holevo cost\n`C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2` (Im entrywise). -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Lemma (spectral formula): `C_H = d - P + ∑_{a<b} |λ_a - λ_b|`, and in particular\n`C_H ≥ (d-1)(1+P)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ hρ : ρ.PosSemidef, ρ.trace = 1 →\n      holevoCost d B ρ = (d : ℝ) - purity ρ +\n        ∑ a : Fin d, ∑ b : Fin d,\n          (if a < b then |hρ.isHermitian.eigenvalues a - hρ.isHermitian.eigenvalues b| else 0)\n      ∧ ((d : ℝ) - 1) * (1 + purity ρ) ≤ holevoCost d B ρ\n",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "written-result",
+  "producer_operation": "site-publication-133e499c61380f117b63833359354c50f70aa33f",
+  "reading": {
+    "en": {
+      "contribution": "The proof uses the completeness (Fierz) identity, by which the sum over the basis of the product of two entries of the same basis element equals the indicator that the row index of the first entry equals the column index of the second and the column index of the first equals the row index of the second, minus the reciprocal of the dimension times the indicator that both entries are diagonal. With it the proof computes the trace of the matrix of expectation values of pairwise products of basis elements and the sum of the squared expectation values of the basis elements, and identifies the entrywise imaginary part of that matrix, up to an orthogonal change of basis, with a matrix whose trace norm is the sum of the absolute differences over all pairs of eigenvalues. The bound follows because this sum of absolute differences is at least the sum of the squared differences over all pairs of eigenvalues, which equals the dimension times the purity, minus one.",
+      "credit": "Proved by Haobo Ma and Wenlin Zhang as a direct evaluation within established D-invariant Holevo/RLD theory (Suzuki 2019, Sec. 4.1.2, Prop. 2), using completeness identities for traceless Hermitian ONBs from Haber (2021).",
+      "motivation": "The defining formula for the Holevo cost depends on the ONB and on the trace norm of a square matrix whose size is the number of basis elements. A closed form in the spectrum alone makes minimization of the Holevo cost tractable, which is what Das et al. needed at the maximally mixed state.",
+      "statement": "Fix $d\\ge2$, $n=d^2-1$, and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$. For a density matrix $\\rho$ (PSD, trace 1) put $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, and $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ (entrywise imaginary part; $\\|\\cdot\\|_1$ = sum of singular values). Claim: if $\\lambda_1,\\dots,\\lambda_d$ are the eigenvalues of $\\rho$, then $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$. In particular $C_H\\ge(d-1)(1+P)$.",
+      "title": "Spectral formula for the full-ONB Holevo cost"
+    },
+    "zh": {
+      "contribution": "证明利用完备性(Fierz)恒等式:同一基元的两个矩阵元之积对基求和,等于「第一个矩阵元的行指标等于第二个的列指标、且第一个的列指标等于第二个的行指标」的指示值,减去维数的倒数与「两个矩阵元都在对角线上」的指示值之积。借此计算基元两两乘积的期望值矩阵的迹与各基元期望值的平方和,并将该矩阵的逐项虚部在正交基变换下化为一个迹范数等于所有特征值对之差的绝对值之和的矩阵。下界的理由是:该绝对差之和不小于所有特征值对之差的平方和,而后者等于维数乘纯度再减一。",
+      "credit": "由 Haobo Ma 与 Wenlin Zhang 在已有的 D-不变 Holevo/RLD 理论(Suzuki 2019,第4.1.2节,命题2)框架内直接计算得到,并使用 Haber(2021)关于无迹厄米 ONB 的完备性恒等式。",
+      "motivation": "Holevo 代价的定义式依赖于 ONB,以及一个阶数等于基元个数的方阵的迹范数。仅用谱表示的闭式使 Holevo 代价的极小化变得可处理,而这正是 Das 等人在最大混合态处所需要的。",
+      "statement": "固定 $d\\ge2$,$n=d^2-1$,以及满足 $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$ 的厄米无迹矩阵 $B_1,\\dots,B_n\\in M_d(\\mathbb C)$。对密度矩阵 $\\rho$(半正定、迹为1),记 $\\theta_j=\\operatorname{tr}(\\rho B_j)$,$P=\\operatorname{tr}\\rho^2$,$Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$,$C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$(Im 为逐项虚部,$\\|\\cdot\\|_1$ 为奇异值之和)。断言:若 $\\lambda_1,\\dots,\\lambda_d$ 为 $\\rho$ 的特征值,则 $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$。特别地 $C_H\\ge(d-1)(1+P)$。",
+      "title": "完整 ONB Holevo 代价的谱公式"
+    }
+  },
+  "repository": "lean4human/L4H-20261211-062245-DF35-SpectralFormulaForTheFullONBHolevoCost",
+  "review_scope": {
+    "boundary_cases": "Includes singular PSD states (the source says its proof covers PSD boundary states). Formula symmetric in the eigenvalue ordering.",
+    "correspondence": {
+      "conclusion": "$C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$, and $C_H\\ge(d-1)(1+P)$.",
+      "correspondence": "The Lean statement says that for every density ρ (PSD, trace 1) and every ONB, holevoCost equals d − P + ∑_{a<b}|λ_a−λ_b|. The λ are Mathlib's eigenvalues of the Hermitian ρ, and since the pair sum is symmetric their ordering does not matter. It also gives the consequence C_H ≥ (d−1)(1+P). This is exactly the Lemma, with the same definitions as c1 and nothing dropped or added.",
+      "definitions": "As in c1: traceless Hermitian ONB $B_1..B_n$ ($n=d^2-1$, $\\operatorname{tr}B_jB_k=\\delta_{jk}$), $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ with $\\|\\cdot\\|_1$ the sum of singular values.",
+      "hypotheses": "$d\\ge2$; $B$ a traceless Hermitian ONB; $\\rho\\succeq0$, $\\operatorname{tr}\\rho=1$.",
+      "reviewer": "site-review-H9DwrNPY4X_fukgpYRnRBM8onxYIFNOBOiMZju49tTU",
+      "scope": "Original curated target direct-791aaffe74bfd8317fd3ec53 / written-result only. Source classification and authors retained. No formal proof or new authorship is asserted.",
+      "source_statement": "Fix $d\\ge2$, $n=d^2-1$, and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$. For a density matrix $\\rho$ (PSD, trace 1) put $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, and $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ (entrywise imaginary part; $\\|\\cdot\\|_1$ = sum of singular values). Claim: if $\\lambda_1,\\dots,\\lambda_d$ are the eigenvalues of $\\rho$, then $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$. In particular $C_H\\ge(d-1)(1+P)$."
+    },
+    "dependencies": "Completeness (Fierz) identities $\\sum_j(B_j)_{ab}(B_j)_{ce}=\\delta_{ae}\\delta_{bc}-\\delta_{ab}\\delta_{ce}/d$ (Haber 2021); orthogonal/unitary invariance of the trace norm; the inequality $\\sum_{a<b}|\\lambda_a-\\lambda_b|\\ge\\sum_{a<b}(\\lambda_a-\\lambda_b)^2=dP-1$.",
+    "domains": "$d\\in\\mathbb N$, $d\\ge2$; $B_j\\in M_d(\\mathbb C)$; $\\rho\\in M_d(\\mathbb C)$ PSD with trace 1; eigenvalues $\\lambda_a\\in\\mathbb R$.",
+    "nonvacuity": "Generalized Gell-Mann ONBs exist for every $d\\ge2$; $\\rho=I/d$ or any pure state is a density matrix (source Cor. depolarized evaluates both).",
+    "preparer": "site-publication-133e499c61380f117b63833359354c50f70aa33f",
+    "reviewer": "site-review-H9DwrNPY4X_fukgpYRnRBM8onxYIFNOBOiMZju49tTU",
+    "source_sha256": "267a8fc8f9a898dbe0fba43e1e1d4343cc2c93506d3a69c7410d087647c6c014",
+    "target_digest": "c7a86a406f24bd61903a90320cef8e597eafa25c2bae24f9cd6ae54da3e3d2b6"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Haobo Ma",
+      "Wenlin Zhang"
+    ],
+    "locator": "Manuscript lines 116–120, 83",
+    "path": "README.md",
+    "prior_credit": "Proved by Haobo Ma and Wenlin Zhang as a direct evaluation within established D-invariant Holevo/RLD theory (Suzuki 2019, Sec. 4.1.2, Prop. 2), using completeness identities for traceless Hermitian ONBs from Haber (2021).",
+    "revision": "133e499c61380f117b63833359354c50f70aa33f",
+    "sha256": "267a8fc8f9a898dbe0fba43e1e1d4343cc2c93506d3a69c7410d087647c6c014"
+  },
+  "source_digest": "267a8fc8f9a898dbe0fba43e1e1d4343cc2c93506d3a69c7410d087647c6c014",
+  "sources": {
+    "README.md": {
+      "sha256": "267a8fc8f9a898dbe0fba43e1e1d4343cc2c93506d3a69c7410d087647c6c014"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}` (an orthonormal family of `d^2-1`\nelements in the `(d^2-1)`-dimensional real space is automatically a basis). -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)` (coordinates of `ρ = I/d + ∑ θ_j B_j`). -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm `‖A‖_1` (sum of singular values) of a real square matrix:\n`∑_i √(eigenvalue_i (Aᵀ A))`. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): identity-weight Holevo cost\n`C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2` (Im entrywise). -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Lemma (spectral formula): `C_H = d - P + ∑_{a<b} |λ_a - λ_b|`, and in particular\n`C_H ≥ (d-1)(1+P)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ hρ : ρ.PosSemidef, ρ.trace = 1 →\n      holevoCost d B ρ = (d : ℝ) - purity ρ +\n        ∑ a : Fin d, ∑ b : Fin d,\n          (if a < b then |hρ.isHermitian.eigenvalues a - hρ.isHermitian.eigenvalues b| else 0)\n      ∧ ((d : ℝ) - 1) * (1 + purity ρ) ≤ holevoCost d B ρ\n",
+    "state": "preparing",
+    "target_digest": "c7a86a406f24bd61903a90320cef8e597eafa25c2bae24f9cd6ae54da3e3d2b6"
+  },
+  "target_id": "proposition"
+}
